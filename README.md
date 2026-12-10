@@ -11,6 +11,9 @@ I build practical tools where AI meets infrastructure: helpdesk bots, automation
 
 - Running local LLMs on a Tesla P40 in a dedicated VM
 - Building AI assistants for retail: a customer-facing consultant and internal support
+- Building a Ukrainian voice lab on top of open TTS models
+- Running an AI pipeline for editing vertical talking-head videos
+- Wiring Telegram and n8n into automation workflows
 - Running AI training for management
 
 ### Projects
@@ -54,7 +57,7 @@ I build practical tools where AI meets infrastructure: helpdesk bots, automation
 </tr>
 </table>
 
-Also built, private for now: password-manager-bot (Telegram password generator and manager) · fridge (food inventory with budget and expiry tracking).
+Also built, private for now: Ukrainian voice lab · AI video-editing pipeline · self-hosted document workspace · server monitor · password-manager-bot (Telegram password generator and manager) · fridge (food inventory with budget and expiry tracking).
 
 ### Stack
 
