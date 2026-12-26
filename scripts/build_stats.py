@@ -33,18 +33,24 @@ def fetch(token, login):
                 l=login, f=f"{y}-01-01T00:00:00Z", t=f"{y}-12-31T23:59:59Z")["user"]["contributionsCollection"]
         total += c["totalCommitContributions"]
         restricted += c["restrictedContributionsCount"]
-    langs, cursor = {}, None
+    exclude = set(os.environ.get("STATS_EXCLUDE", "").split())
+    langs, cursor, private = {}, None, False
     while True:
         r = gql(token, "query($l:String!,$a:String){user(login:$l){repositories(first:100,ownerAffiliations:OWNER,isFork:false,after:$a)"
-                       "{pageInfo{hasNextPage endCursor} nodes{languages(first:20,orderBy:{field:SIZE,direction:DESC})"
+                       "{pageInfo{hasNextPage endCursor} nodes{name isPrivate languages(first:20,orderBy:{field:SIZE,direction:DESC})"
                        "{edges{size node{name color}}}}}}}", l=login, a=cursor)["user"]["repositories"]
         for n in r["nodes"]:
+            private |= n["isPrivate"]
+            if n["name"] in exclude:
+                continue
             for e in n["languages"]["edges"]:
                 v = langs.setdefault(e["node"]["name"], [0, e["node"]["color"]])
                 v[0] += e["size"]
         if not r["pageInfo"]["hasNextPage"]:
             break
         cursor = r["pageInfo"]["endCursor"]
+    if not private:
+        sys.exit("Token cannot see private repositories, keeping the previous stats")
     top = sorted(((k, v[0], v[1]) for k, v in langs.items() if k not in ("HTML", "CSS")), key=lambda x: -x[1])[:8]
     s = sum(b for _, b, _ in top) or 1
     return {"commits": total or restricted, "prs": u["pullRequests"]["totalCount"], "merged": u["merged"]["totalCount"],
