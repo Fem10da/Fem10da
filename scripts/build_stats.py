@@ -23,6 +23,12 @@ def gql(token, query, **variables):
     return d["data"]
 
 
+def scopes(token):
+    req = urllib.request.Request("https://api.github.com/rate_limit", headers={"Authorization": f"bearer {token}", "User-Agent": "profile-stats"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.headers.get("X-OAuth-Scopes") or "none (not a classic token, or no scopes ticked)"
+
+
 def fetch(token, login):
     u = gql(token, "query($l:String!){user(login:$l){pullRequests{totalCount} merged:pullRequests(states:MERGED){totalCount}"
                    " contributionsCollection{contributionYears}}}", l=login)["user"]
@@ -114,7 +120,8 @@ def main():
         except Exception as e:
             sys.exit(f"Stats fetch failed: {type(e).__name__} {getattr(e, 'code', '')}")
         if data["commits"] < published_commits() / 2:
-            sys.exit("Commit count dropped by more than half, the token likely cannot see private activity; keeping the previous stats")
+            sys.exit("Commit count dropped by more than half, keeping the previous stats. "
+                     f"Got {data['commits']} commits, {data['prs']} PRs, {data['merged']} merged; token scopes: {scopes(token)}")
     os.makedirs(os.path.join(ROOT, "stats"), exist_ok=True)
     for th, p in PAL.items():
         with open(os.path.join(ROOT, "stats", f"activity-{th}.svg"), "w", encoding="utf-8") as f:
