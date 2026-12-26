@@ -1,4 +1,4 @@
-import json, os, sys, urllib.request
+import json, os, re, sys, urllib.request
 from xml.sax.saxutils import escape as esc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,9 +88,18 @@ def render(data, p):
         nm = name if len(name) <= 10 else name[:9] + "…"
         b += f'<circle cx="{lx + 5}" cy="{ly - 5}" r="5" fill="{col or p["muted"]}"/>'
         b += T(lx + 16, ly, nm, 14, p["fg"]) + T(lx + 16 + len(nm) * 8.8 + 10, ly, f"{pc:.1f}%", 13, p["muted"])
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" data-commits="{data["commits"]}">'
             f'<rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="12" fill="{p["panel"]}" stroke="{p["border"]}" stroke-width="1"/>'
             + b + '</svg>')
+
+
+def published_commits():
+    try:
+        with open(os.path.join(ROOT, "stats", "activity-dark.svg"), encoding="utf-8") as f:
+            m = re.search(r'data-commits="(\d+)"', f.read())
+    except FileNotFoundError:
+        return 0
+    return int(m[1]) if m else 0
 
 
 def main():
@@ -104,6 +113,8 @@ def main():
             data = fetch(token, os.environ.get("GH_LOGIN", "Fem10da"))
         except Exception as e:
             sys.exit(f"Stats fetch failed: {type(e).__name__} {getattr(e, 'code', '')}")
+        if data["commits"] < published_commits() / 2:
+            sys.exit("Commit count dropped by more than half, the token likely cannot see private activity; keeping the previous stats")
     os.makedirs(os.path.join(ROOT, "stats"), exist_ok=True)
     for th, p in PAL.items():
         with open(os.path.join(ROOT, "stats", f"activity-{th}.svg"), "w", encoding="utf-8") as f:
